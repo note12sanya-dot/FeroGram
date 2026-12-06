@@ -11,68 +11,79 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Set up Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Unpack project
         run: |
           unzip -o FeroGram-project-fixed.zip -d project
+
           SETTINGS=$(find project -type f \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)
-          test -n "$SETTINGS"
+
+          if [ -z "$SETTINGS" ]; then
+            echo "Gradle settings file not found"
+            exit 1
+          fi
+
           PROJECT_DIR=$(dirname "$SETTINGS")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      
-      - name: Fix Java target
+          echo "Project directory: $PROJECT_DIR"
+
+      - name: Fix Java and Kotlin targets
         run: |
-          APP_GRADLE=$(find "$PROJECT_DIR" -type f -name build.gradle.kts -exec grep -l 'com.android.application' {} \; | head -n 1)
-          if [ -z "$APP_GRADLE" ]; then
-            echo "Android Gradle file not found"
-            find "$PROJECT_DIR" -name build.gradle.kts
+          APP_GRADLE="$PROJECT_DIR/app/build.gradle.kts"
+
+          if [ ! -f "$APP_GRADLE" ]; then
+            echo "App Gradle file not found: $APP_GRADLE"
             exit 1
           fi
-          python3 - "$APP_GRADLE" <<'PY'
-          import sys
-          import re
-          from pathlib import Path
 
-          p = Path(sys.argv[1])
-          s = p.read_text()
+          cat >> "$APP_GRADLE" <<'EOF'
 
-          block = """compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }"""
+          tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+              sourceCompatibility = "17"
+              targetCompatibility = "17"
+          }
 
-          if re.search(r'compileOptions\s*\{[^}]*\}', s):
-              s = re.sub(r'compileOptions\s*\{[^}]*\}', block, s, count=1)
-          else:
-              s = re.sub(r'(kotlinOptions\s*\{)', block + '\n\n    \\1', s, count=1)
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          EOF
 
-          p.write_text(s)
-          print(p)
-          print(s)
-          PY
-
+          echo "Java and Kotlin targets set to 17"
 
       - name: Build APK
         run: |
           gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Save APK
+        run: |
           APK=$(find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)
-          test -n "$APK"
+
+          if [ -z "$APK" ]; then
+            echo "APK not found"
+            exit 1
+          fi
+
           mkdir -p artifacts
           cp "$APK" artifacts/FeroGram.apk
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: FeroGram-APK
           path: artifacts/FeroGram.apk
