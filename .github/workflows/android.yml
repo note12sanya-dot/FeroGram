@@ -41,30 +41,26 @@ jobs:
 
           echo "Project directory: $PROJECT_DIR"
 
-      - name: Fix Java and Kotlin targets
+      - name: Fix JVM targets
         run: |
           APP_GRADLE="$PROJECT_DIR/app/build.gradle.kts"
 
           if [ ! -f "$APP_GRADLE" ]; then
-            echo "App Gradle file not found: $APP_GRADLE"
+            echo "App Gradle file not found"
             exit 1
           fi
 
           cat >> "$APP_GRADLE" <<'EOF'
 
-          tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
-          }
-
-          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-              kotlinOptions {
-                  jvmTarget = "17"
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
               }
           }
           EOF
 
-          echo "Java and Kotlin targets set to 17"
+          echo "Java target configured to 17"
 
       - name: Build APK
         run: |
