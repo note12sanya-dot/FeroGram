@@ -31,12 +31,38 @@ jobs:
           PROJECT_DIR=$(dirname "$SETTINGS")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Use corrected Gradle file
+      
+      - name: Fix Java target
         run: |
-          mkdir -p "$PROJECT_DIR/app"
-          cp App/build.gradle.kts "$PROJECT_DIR/app/build.gradle.kts"
-          grep -A3 compileOptions "$PROJECT_DIR/app/build.gradle.kts"
-          grep -A2 kotlinOptions "$PROJECT_DIR/app/build.gradle.kts"
+          APP_GRADLE=$(find "$PROJECT_DIR" -type f -name build.gradle.kts -exec grep -l 'com.android.application' {} \; | head -n 1)
+          if [ -z "$APP_GRADLE" ]; then
+            echo "Android Gradle file not found"
+            find "$PROJECT_DIR" -name build.gradle.kts
+            exit 1
+          fi
+          python3 - "$APP_GRADLE" <<'PY'
+          import sys
+          import re
+          from pathlib import Path
+
+          p = Path(sys.argv[1])
+          s = p.read_text()
+
+          block = """compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }"""
+
+          if re.search(r'compileOptions\s*\{[^}]*\}', s):
+              s = re.sub(r'compileOptions\s*\{[^}]*\}', block, s, count=1)
+          else:
+              s = re.sub(r'(kotlinOptions\s*\{)', block + '\n\n    \\1', s, count=1)
+
+          p.write_text(s)
+          print(p)
+          print(s)
+          PY
+
 
       - name: Build APK
         run: |
