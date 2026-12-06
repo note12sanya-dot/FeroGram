@@ -9,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -17,11 +18,15 @@ jobs:
           unzip -o FeroGram-project-fixed.zip -d project
           cp -a project/. .
 
-      - name: Fix JVM target
+      - name: Force Java 17 target
         run: |
-          sed -i '/compileOptions {/,/}/s/VERSION_1_8/VERSION_17/g' app/build.gradle.kts
-          sed -i '/targetCompatibility/s/VERSION_1_8/VERSION_17/g' app/build.gradle.kts
-          sed -i '/kotlinOptions {/,/}/s/jvmTarget = "1.8"/jvmTarget = "17"/g' app/build.gradle.kts
+          cat >> app/build.gradle.kts <<'EOF'
+
+          tasks.withType<JavaCompile>().configureEach {
+              sourceCompatibility = "17"
+              targetCompatibility = "17"
+          }
+          EOF
 
       - name: Set up Java
         uses: actions/setup-java@v4
