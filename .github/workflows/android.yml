@@ -23,42 +23,26 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Unpack and locate project
+      - name: Unpack project
         run: |
           unzip -o FeroGram-project-fixed.zip -d project
           SETTINGS=$(find project -type f \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)
-          if [ -z "$SETTINGS" ]; then
-            echo "ERROR: settings.gradle not found in ZIP"
-            exit 1
-          fi
+          test -n "$SETTINGS"
           PROJECT_DIR=$(dirname "$SETTINGS")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Project found: $PROJECT_DIR"
 
-      - name: Force Java 17
+      - name: Use corrected Gradle file
         run: |
-          APP_GRADLE=$(find "$PROJECT_DIR" -type f -name build.gradle.kts -exec grep -l 'com.android.application' {} \; | head -n 1)
-          if [ -z "$APP_GRADLE" ]; then
-            echo "ERROR: Android app build.gradle.kts not found"
-            exit 1
-          fi
-          cat >> "$APP_GRADLE" <<'EOF'
-
-          tasks.withType<JavaCompile>().configureEach {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
-          }
-          EOF
-          echo "Updated: $APP_GRADLE"
+          mkdir -p "$PROJECT_DIR/app"
+          cp App/build.gradle.kts "$PROJECT_DIR/app/build.gradle.kts"
+          grep -A3 compileOptions "$PROJECT_DIR/app/build.gradle.kts"
+          grep -A2 kotlinOptions "$PROJECT_DIR/app/build.gradle.kts"
 
       - name: Build APK
         run: |
           gradle -p "$PROJECT_DIR" assembleDebug
           APK=$(find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)
-          if [ -z "$APK" ]; then
-            echo "ERROR: APK not found"
-            exit 1
-          fi
+          test -n "$APK"
           mkdir -p artifacts
           cp "$APK" artifacts/FeroGram.apk
 
