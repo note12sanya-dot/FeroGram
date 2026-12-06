@@ -19,8 +19,9 @@ jobs:
 
       - name: Fix JVM target
         run: |
-          sed -i 's/VERSION_1_8/VERSION_17/g' app/build.gradle.kts
-          sed -i 's/"1.8"/"17"/g' app/build.gradle.kts
+          sed -i '/compileOptions {/,/}/s/VERSION_1_8/VERSION_17/g' app/build.gradle.kts
+          sed -i '/targetCompatibility/s/VERSION_1_8/VERSION_17/g' app/build.gradle.kts
+          sed -i '/kotlinOptions {/,/}/s/jvmTarget = "1.8"/jvmTarget = "17"/g' app/build.gradle.kts
 
       - name: Set up Java
         uses: actions/setup-java@v4
