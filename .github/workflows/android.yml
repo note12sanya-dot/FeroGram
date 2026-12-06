@@ -18,13 +18,15 @@ jobs:
           unzip -o FeroGram-project-fixed.zip -d project
           cp -a project/. .
 
-      - name: Force Java 17 target
+      - name: Set Java 17
         run: |
           cat >> app/build.gradle.kts <<'EOF'
 
-          tasks.withType<JavaCompile>().configureEach {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
           }
           EOF
 
