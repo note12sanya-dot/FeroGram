@@ -3,8 +3,6 @@ name: Build FeroGram APK
 on:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -14,6 +12,12 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          unzip -o FeroGram-project-fixed.zip
+          ls -la
+          ls -la app/ || true
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
