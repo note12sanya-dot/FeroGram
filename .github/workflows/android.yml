@@ -17,6 +17,11 @@ jobs:
           unzip -o FeroGram-project-fixed.zip -d project
           cp -a project/. .
 
+      - name: Fix JVM target
+        run: |
+          sed -i 's/VERSION_1_8/VERSION_17/g' app/build.gradle.kts
+          sed -i 's/"1.8"/"17"/g' app/build.gradle.kts
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
