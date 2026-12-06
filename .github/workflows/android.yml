@@ -13,23 +13,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unpack project
-        run: |
-          unzip -o FeroGram-project-fixed.zip -d project
-          cp -a project/. .
-
-      - name: Set Java 17
-        run: |
-          cat >> app/build.gradle.kts <<'EOF'
-
-          android {
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-          }
-          EOF
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -40,6 +23,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Check project
+        run: |
+          echo "Checking Java target:"
+          cat app/build.gradle.kts
+
       - name: Build APK
         run: gradle assembleDebug
 
@@ -47,3 +35,4 @@ jobs:
         with:
           name: FeroGram-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+
